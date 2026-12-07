@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🦆 хеппи пездый,хуисос!</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; user-select: none; }
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Салют */
+        .firework {
+            position: absolute;
+            width: 5px; height: 5px;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: explode 1s ease-out forwards;
+        }
+        @keyframes explode {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(30); opacity: 0; }
+        }
+
+        .container {
+            text-align: center;
+            z-index: 10;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #ffb347;
+            font-size: 32px;
+            text-shadow: 0 0 20px rgba(255, 179, 71, 0.5);
+            margin-bottom: 10px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .duck {
+            font-size: 120px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            filter: drop-shadow(0 0 20px rgba(255,255,255,0.3));
+            display: inline-block;
+        }
+        .duck:active { transform: scale(0.8); }
+
+        .score {
+            color: white;
+            font-size: 24px;
+            margin-top: 20px;
+            font-weight: bold;
+        }
+
+        .message {
+            color: #fff;
+            font-size: 20px;
+            margin-top: 20px;
+            opacity: 0;
+            transition: opacity 0.5s;
+            text-shadow: 0 0 10px #ffb347;
+        }
+        .message.show { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎂 с дньем рожденья! 🎂</h1>
+        <div class="duck" id="duckBtn">🦆</div>
+        <div class="score">Собрано утят: <span id="score">0</span></div>
+        <div class="message" id="message">🎉 уря  ты собрал всех утят🎉</div>
+    </div>
+
+    
+           <script>
+        let score = 0;
+        const target = 10;
+        const duckBtn = document.getElementById('duckBtn');
+        const scoreEl = document.getElementById('score');
+        const messageEl = document.getElementById('message');
+
+        // --- ЗВУК КРЯКАНЬЯ ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playQuack() {
+            if (!audioCtx) return;
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            // Настройка звука (сделаем его чуть "мультяшнее")
+            osc.type = 'square'; // Квадратная волна звучит забавнее
+            osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(200, audioCtx.currentTime + 0.1);
+            
+            gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.15);
+        }
+
+        // --- САЛЮТ ---
+        function createFirework(x, y) {
+            const colors = ['#ffb347', '#ff6b6b', '#4ecdc4', '#ffe66d', '#ff9f1c'];
+            for (let i = 0; i < 20; i++) {
+                const fw = document.createElement('div');
+                fw.className = 'firework';
+                
+                const posX = (x !== undefined) ? x : window.innerWidth / 2;
+                const posY = (y !== undefined) ? y : window.innerHeight / 2;
+
+                fw.style.left = posX + 'px';
+                fw.style.top = posY + 'px';
+                fw.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                const randomX = (Math.random() - 0.5) * 400;
+                const randomY = (Math.random() - 0.5) * 400;
+                fw.style.transform = `translate(${randomX}px, ${randomY}px) scale(${Math.random() * 2 + 1})`;
+                
+                document.body.appendChild(fw);
+                setTimeout(() => fw.remove(), 1000);
+            }
+        }
+
+        // --- КЛИК ПО УТКЕ ---
+        duckBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            
+            if (score >= target) return;
+            
+            // Инициализируем звук при первом клике (важно для iPhone)
+            initAudio();
+            playQuack(); // Крякаем!
+            
+            score++;
+            scoreEl.textContent = score;
+            
+            duckBtn.style.transform = 'scale(0.8) rotate(-10deg)';
+            setTimeout(() => duckBtn.style.transform = 'scale(1) rotate(0)', 100);
+
+            const rect = duckBtn.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            createFirework(centerX, centerY);
+
+            if (score === target) {
+                messageEl.classList.add('show');
+                duckBtn.textContent = '👑';
+                // Большой финальный салют
+                for (let i = 0; i < 8; i++) {
+                    setTimeout(() => {
+                        const x = Math.random() * window.innerWidth;
+                        const y = Math.random() * (window.innerHeight / 2);
+                        createFirework(x, y);
+                        // Бонусный звук на финал
+                        if (i % 2 === 0) playQuack();
+                    }, i * 200);
+                }
+            }
+        });
+    </script>
